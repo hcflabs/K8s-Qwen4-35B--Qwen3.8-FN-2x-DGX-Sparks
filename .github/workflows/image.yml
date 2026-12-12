@@ -26,5 +26,8 @@ jobs:
           done
           cp "$GITHUB_WORKSPACE/engine/Dockerfile" /tmp/src/Dockerfile
           docker build -t infernix-gb10:ci -f /tmp/src/Dockerfile /tmp/src
-      - name: infernix-serve runs
-        run: docker run --rm infernix-gb10:ci infernix-serve --help
+      - name: engine binaries installed
+        # Running infernix-serve needs libcuda.so.1 (the NVIDIA driver), which is
+        # absent on GPU-less CI runners. Verify the build installed the binaries;
+        # --help and serving are verified on a Spark (live ops / build-image.sh).
+        run: docker run --rm --entrypoint /bin/bash infernix-gb10:ci -c 'test -x /usr/local/bin/infernix-serve && test -x /usr/local/bin/infernix && echo "engine binaries present"'
