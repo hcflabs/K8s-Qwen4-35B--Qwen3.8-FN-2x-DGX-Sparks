@@ -1,0 +1,1 @@
+# K8s-Qwen4-35B--Qwen3.8-FN-2x-DGX-Sparks
