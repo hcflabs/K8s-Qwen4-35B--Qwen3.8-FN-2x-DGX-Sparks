@@ -1,0 +1,30 @@
+name: image
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    # arm64 runner: the engine targets GB10 sm_121a (aarch64). No GPU is needed to
+    # compile the fatbins; this proves the Dockerfile + patches build and the
+    # binary runs. The Spark build (scripts/build-image.sh) is the production path.
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch upstream, apply patches, build
+        run: |
+          set -euo pipefail
+          source scripts/image.env
+          git init -q /tmp/src && cd /tmp/src
+          git remote add origin "$ENGINE_REPO"
+          git fetch -q --depth 1 origin "$ENGINE_REF"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$ENGINE_REF"
+          for p in "$GITHUB_WORKSPACE"/engine/patches/*.patch; do
+            git apply --check "$p" && git apply "$p"
+          done
+          cp "$GITHUB_WORKSPACE/engine/Dockerfile" /tmp/src/Dockerfile
+          docker build -t infernix-gb10:ci -f /tmp/src/Dockerfile /tmp/src
+      - name: infernix-serve runs
+        run: docker run --rm infernix-gb10:ci infernix-serve --help

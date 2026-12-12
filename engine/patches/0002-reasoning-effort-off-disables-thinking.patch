@@ -1,0 +1,65 @@
+From 8a6aabc7cfd0c13c38e85cfb3845fc3ab215c2c6 Mon Sep 17 00:00:00 2001
+From: KI-Gilde <KI-Gilde@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 09:40:26 +0100
+Subject: [PATCH] fix(qwen4): reasoning_effort off/none switch thinking off
+
+The Chat Completions API rejected "off" (400) and the Qwen4 template rejected "none" (400;
+it knows off/low/high/xhigh), so thinking could only be disabled via
+chat_template_kwargs.enable_thinking=false.
+
+"off" is accepted as an alias of "none" (request field and chat_template_kwargs), and a
+disabled effort reaches the template only as enable_thinking=false, which every Qwen3.x and
+Qwen4 template honours.
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RUX7fd95i6vYaLNSQdUZMM
+---
+ src/models/qwen3_5/frontend/chat_template.cpp | 7 +++++++
+ src/serve/openai_chat_request.cpp             | 7 +++++--
+ 2 files changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/src/models/qwen3_5/frontend/chat_template.cpp b/src/models/qwen3_5/frontend/chat_template.cpp
+index fb53cf69f..2154d6d3f 100644
+--- a/src/models/qwen3_5/frontend/chat_template.cpp
++++ b/src/models/qwen3_5/frontend/chat_template.cpp
+@@ -174,6 +174,10 @@ Json template_parameters(const ChatRenderOptions& options, const Json& special_t
+             throw std::invalid_argument(std::string(name) + " must be a boolean");
+         }
+     }
++    // chat_template_kwargs may carry Qwen4's own name for it.
++    if (context.contains("reasoning_effort") && context["reasoning_effort"] == "off") {
++        context["reasoning_effort"] = "none";
++    }
+     if (context.contains("reasoning_effort")) {
+         const auto& effort = context["reasoning_effort"];
+         if (!effort.is_string() ||
+@@ -187,8 +191,11 @@ Json template_parameters(const ChatRenderOptions& options, const Json& special_t
+         }
+         // The protocol's 'none' is an explicit disable. Other efforts retain template defaults and
+         // render as the nearest effort the template accepts.
++        // Templates differ in how they name "no thinking" (Qwen3.x has no effort for it, Qwen4
++        // knows "off" but rejects "none"); every one honours enable_thinking=false.
+         if (!thinking) {
+             context["enable_thinking"] = false;
++            context.erase("reasoning_effort");
+         } else {
+             const std::string requested = effort.get<std::string>();
+             context["reasoning_effort"] = accepted_effort(requested, accepted_efforts);
+diff --git a/src/serve/openai_chat_request.cpp b/src/serve/openai_chat_request.cpp
+index 228a672e2..7b31b98fc 100644
+--- a/src/serve/openai_chat_request.cpp
++++ b/src/serve/openai_chat_request.cpp
+@@ -900,9 +900,12 @@ void parse_reasoning_effort(const Json& body, GenerationRequest& output) {
+     const std::string value = body.at("reasoning_effort").get<std::string>();
+     // Client aliases for "use the server-configured level" are accepted as an omitted request.
+     if (value == "default" || value == "auto") { return; }
+-    const std::optional<RequestedReasoningEffort> parsed = parse_requested_reasoning_effort(value);
++    // "off" is what Qwen4 templates call "no thinking"; clients send either.
++    const std::optional<RequestedReasoningEffort> parsed =
++        value == "off" ? std::optional{RequestedReasoningEffort::None}
++                       : parse_requested_reasoning_effort(value);
+     if (!parsed) {
+-        bad_request("reasoning_effort must be one of none, minimal, low, medium, high, xhigh, or "
++        bad_request("reasoning_effort must be one of none (or off), minimal, low, medium, high, xhigh, or "
+                     "max, or the aliases default/auto",
+                     "reasoning_effort");
+     }

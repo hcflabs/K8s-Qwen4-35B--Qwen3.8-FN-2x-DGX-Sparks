@@ -1,0 +1,32 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: chart image.tag matches the pin-hash
+        run: |
+          tag="$(scripts/image-tag.sh)"
+          rendered="$(helm template llm chart -f chart/ci/test-values.yaml)"
+          echo "$rendered" | grep -q "image: \"ghcr.io/hcflabs/infernix-gb10:${tag}\"" \
+            || { echo "chart image.tag != image-tag.sh ($tag)"; exit 1; }
+      - name: helm lint
+        run: helm lint chart -f chart/ci/test-values.yaml
+      - name: helm template (two instances)
+        run: |
+          helm template llm chart -f chart/ci/test-values.yaml > /tmp/rendered.yaml
+          test "$(grep -c '^kind: Deployment' /tmp/rendered.yaml)" = 2
+          test "$(grep -c '^kind: Service' /tmp/rendered.yaml)" = 2
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck -x scripts/*.sh chart/files/serve.sh

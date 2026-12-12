@@ -1,0 +1,150 @@
+# Infernix solo serving of Qwen4-35B-A3B / Qwen3.8-Flash-Next on DGX Sparks.
+# Cluster-agnostic: the consumer repo fills instances[], auth, image
+# tag and memory floors, and owns the ingress. See ENVS.md for every flag.
+
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  # Built by scripts/build-image.sh from engine/Dockerfile at the pins in
+  # scripts/image.env. The tag is scripts/image-tag.sh's pin-hash; CI checks it
+  # matches. Upstream publishes no image.
+  repository: ghcr.io/hcflabs/infernix-gb10
+  tag: "gb10-46c22fffb429"  # scripts/image-tag.sh pin-hash; CI checks it matches
+  digest: ""              # optional immutable pin, e.g. "sha256:..."
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Artifact filenames per (family, variant). prepare-model.sh downloads these into
+# each instance's weights.hostPath; serve.sh loads them from the /models mount.
+# Filenames mirror scripts/weights.env (pinned revisions live there). Abliterated
+# FN shares the stock NVIDIA FP4-Local n-gram volume.
+models:
+  qwen4-35b:
+    servedName: qwen4-35b-a3b
+    stock:
+      artifact: Qwen4-35B-A3B-NVFP4-FastQ-RHT16-Infernix.infernix
+      ngram: Qwen4-35B-A3B-NVFP4-Infernix.infernix.ngram
+    abliterated:
+      artifact: Qwen4-35B-A3B-Uncensored-fastq-Infernix-00001-of-00001.infernix
+      ngram: Qwen4-35B-A3B-Uncensored-nvfp4-Infernix.ngram
+  qwen3.8-fn:
+    servedName: qwen3.8-flash-next
+    stock:
+      artifact: Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix-FastQ-RHT16.infernix
+      ngram: Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix.ngram
+    abliterated:
+      artifact: Huihui-Qwen3.8-Flash-Next-abliterated-FP4-Local-Infernix-00001-of-00003.infernix
+      ngram: Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix.ngram
+
+# Recipe defaults for the serving plan; each instance's `serving` overrides these.
+# Maps to infernix-serve flags / INFERNIX_* env (see ENVS.md).
+servingDefaults:
+  maxContext: 524288        # --max-context
+  kvCapacity: 1572864       # --kv-capacity (shared int8 KV pool)
+  kvDtype: int8             # --kv-dtype
+  maxConcurrency: 8         # --max-concurrency (1..8)
+  maxPendingRequests: 32    # --max-pending-requests
+  pendingTimeoutMs: 300000  # --pending-timeout-ms
+  prefillChunk: 4096        # --prefill-chunk
+  defaultMaxTokens: 32768   # --default-max-tokens
+  hostContextMib: 24576     # --host-context-mib
+  ngramCacheMib: 16384      # --ngram-cache-mib
+  ngramResidency: ram       # --ngram-residency
+  ngramDraftTokens: 31      # --ngram-draft-tokens
+  ngramMinMatch: 8          # --ngram-min-match
+  spec: mtp                 # --spec (mtp | dflash2)
+  draftTokens: auto         # --draft-tokens
+  lmHeadDraft: true         # --lm-head-draft
+  expertA4Activations: true # --expert-a4-activations
+  vision: true              # --vision
+  temperature: "1.0"        # --temperature
+  topP: "0.95"              # --top-p
+  topK: 20                  # --top-k
+  minP: "0.0"               # --min-p
+  preserveThinking: true    # --preserve-thinking
+  restoreToolReasoning: true # --restore-tool-reasoning
+  reasoningEffort: high     # --reasoning-effort
+  reasoningLoop: conclude   # --reasoning-loop
+  prefixCacheFile: /cache/prefix-cache.bin  # --prefix-cache-file
+  prefixCacheSaveMins: 30   # --prefix-cache-save-mins
+  tolerantToolCalls: true   # --tolerant-tool-calls
+# INFERNIX_* engine env (NOT config options); instance.engineEnv overrides these.
+engineEnvDefaults:
+  INFERNIX_EXPERTS_ON_GPU: "1"
+  INFERNIX_DRAFT_EXPERT_PRUNE: "0.10"
+  INFERNIX_TMP_NGRAM_PARALLEL_GATHER: "1"
+  INFERNIX_TMP_DECODE_SHARE: "0.5"
+
+# One entry per solo instance. The consumer fills this; empty renders nothing.
+# - name: fast                       # unique; names the Deployment/Service
+#   family: qwen4-35b                # qwen4-35b | qwen3.8-fn
+#   variant: stock                   # stock | abliterated
+#   servedName: ""                   # optional override of models.<family>.servedName
+#   nodeSelector:                    # REQUIRED: pins the instance to its Spark
+#     kubernetes.io/hostname: node-1
+#   weights:
+#     hostPath: /models/Qwen4-35B-A3B-Infernix   # REQUIRED, filled by prepare-model.sh
+#   serving: {}                      # overrides servingDefaults
+#   memory:
+#     minAvailGiB: 0                 # REQUIRED per instance: derive from engine --plan
+#     minAvailWaitS: 120
+#     guardGiB: "0"                  # REQUIRED per instance: runtime kill floor
+#     guardHoldS: "4"
+#     guardHardGiB: "1"
+#   extraArgs: ""                    # appended to infernix-serve
+#   extraEnv: []                     # extra env, list of {name, value}
+instances: []
+
+auth:
+  # /v1 needs a single API key (bearer or x-api-key); /health stays open. Infernix
+  # is single-key, so this is the primary credential. Multi-credential/guest access
+  # is a cluster ingress concern owned by the consumer, not this chart.
+  existingSecret: ""
+  existingSecretKey: token
+  apiKey: ""                # used only when existingSecret is empty (creates a Secret)
+
+service:
+  type: ClusterIP
+  port: 8000                # infernix-serve --port; each instance gets its own Service
+
+# Chart ingress is OPTIONAL and disabled by default (hosts empty). Cluster ingress
+# (hostnames, Traefik class, wildcard TLS) belongs to the consumer's own manifest.
+ingress:
+  className: ""
+  annotations: {}
+  hosts: []
+  tls: []
+
+# k3s registers the `nvidia` containerd runtime when the NVIDIA toolkit is installed.
+runtimeClassName: nvidia
+
+shm:
+  sizeLimit: 32Gi
+
+# No memory limit: unified memory, and a limit gets the engine killed during weight
+# load. The request keeps other pods off the node. GPU limit is exactly one.
+resources:
+  requests:
+    cpu: "2"
+    memory: 100Gi
+  limits:
+    nvidia.com/gpu: 1
+
+probes:
+  # Weight load takes minutes; startupProbe covers it before liveness counts.
+  startup:
+    initialDelaySeconds: 30
+    periodSeconds: 15
+    timeoutSeconds: 10
+    failureThreshold: 240
+  liveness:
+    periodSeconds: 30
+    timeoutSeconds: 15
+    failureThreshold: 10
+  readiness:
+    periodSeconds: 15
+    timeoutSeconds: 10
+    failureThreshold: 3
+
+podAnnotations: {}

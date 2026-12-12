@@ -1,0 +1,26 @@
+# Generic CI instances (no cluster-specific naming). image.tag inherits the
+# chart default, which ci.yml checks equals scripts/image-tag.sh.
+auth:
+  existingSecret: infernix-api-key
+  existingSecretKey: token
+instances:
+  - name: fast
+    family: qwen4-35b
+    variant: stock
+    nodeSelector:
+      kubernetes.io/hostname: node-1
+    weights:
+      hostPath: /models/Qwen4-35B-A3B-Infernix
+    memory:
+      minAvailGiB: 60
+      guardGiB: "3"
+  - name: deep
+    family: qwen3.8-fn
+    variant: abliterated
+    nodeSelector:
+      kubernetes.io/hostname: node-2
+    weights:
+      hostPath: /models/Qwen3.8-Flash-Next-Infernix
+    memory:
+      minAvailGiB: 20
+      guardGiB: "3"

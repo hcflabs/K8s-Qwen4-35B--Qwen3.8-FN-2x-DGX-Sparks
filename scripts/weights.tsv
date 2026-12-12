@@ -1,0 +1,20 @@
+# Model artifact pins per (family, variant). Verified against the HF API
+# (revision, size, sha256, gating) at task 3.1. All repos public (gated=false).
+# Tab-separated: family  variant  repo  revision  filename  size  sha256  role
+# role=artifact files are all downloaded; the FIRST artifact row is the primary
+# file passed to infernix-serve (the chart models catalog mirrors it). role=ngram
+# is the n-gram volume; FN abliterated shares the STOCK FN n-gram (its own repo).
+# prepare-model.sh downloads every row for the selected pair; verify.sh checks
+# size + sha256. Revisions are pinned; do not float.
+qwen4-35b	stock	eugene-kamenev/Qwen4-35B-A3B-NVFP4-FastQ-RHT16-Infernix	a3907a25a16b38ba82c20ee1e9513c54e7789285	Qwen4-35B-A3B-NVFP4-FastQ-RHT16-Infernix.infernix	22827107584	84d57a4b58d938610771278d68987ac37daeee3a35f9bedbb81a0a748cf660d5	artifact
+qwen4-35b	stock	eugene-kamenev/Qwen4-35B-A3B-NVFP4-FastQ-RHT16-Infernix	a3907a25a16b38ba82c20ee1e9513c54e7789285	Qwen4-35B-A3B-NVFP4-Infernix.infernix.ngram	20480462848	ded0b4e794a18c9898ad0d84d99000a34668087658c66c6e7fef42ca856365e9	ngram
+qwen4-35b	abliterated	rororova/DGX-Spark-Qwen4-35B-A3B-Uncensored-Fastest	ff924d273af24f2b40ec7e158b0e9e95839c8f28	Qwen4-35B-A3B-Uncensored-fastq-Infernix-00001-of-00001.infernix	22608577792	d579d5a6c578c3453a5fb35b062957e67dcaf82885731a235a37d2f26fe0c97a	artifact
+qwen4-35b	abliterated	rororova/DGX-Spark-Qwen4-35B-A3B-Uncensored-Fastest	ff924d273af24f2b40ec7e158b0e9e95839c8f28	Qwen4-35B-A3B-Uncensored-nvfp4-Infernix.ngram	20480462848	6f1d706b4b57baf30432e64c402313d12be5a30c4c52c3f91f1f48b97b700372	ngram
+qwen3.8-fn	stock	eugene-kamenev/Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix-FastQ	3369c4725abb383a92cb9495882f442c8a27b20f	Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix-FastQ-RHT16.infernix	32000000000	7a6b0ca63340aca2203b2555ef3fdf08d39cd12461670acdba739d14e9a41336	artifact
+qwen3.8-fn	stock	eugene-kamenev/Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix-FastQ	3369c4725abb383a92cb9495882f442c8a27b20f	Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix-FastQ-RHT16.infernix.part-0001	32000000000	16c403f3a4e06f27492b1867ddf55f60f415e3417c37402419f3a9107436c41c	artifact
+qwen3.8-fn	stock	eugene-kamenev/Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix-FastQ	3369c4725abb383a92cb9495882f442c8a27b20f	Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix-FastQ-RHT16.infernix.part-0002	11161672960	6ccad89eedcd55cfc157987692144bffa322724d5cd7ec8dc22a43a058cc5df0	artifact
+qwen3.8-fn	stock	eugene-kamenev/Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix-FastQ	3369c4725abb383a92cb9495882f442c8a27b20f	Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix.ngram	29127258112	7545c15eb5db85e8ec8cec79777fdf68083b5321ce2046dd4e149fd75c81b366	ngram
+qwen3.8-fn	abliterated	wallawalla47/Huihui-Qwen3.8-Flash-Next-abliterated-FP4-Local-Infernix	e655a782eeb61a3dea799d1e9270adf6a653f0f6	Huihui-Qwen3.8-Flash-Next-abliterated-FP4-Local-Infernix-00001-of-00003.infernix	32000000000	6937f694fe03270d2657638a17360abb2c5517f429e3f25cbb657395779ce08f	artifact
+qwen3.8-fn	abliterated	wallawalla47/Huihui-Qwen3.8-Flash-Next-abliterated-FP4-Local-Infernix	e655a782eeb61a3dea799d1e9270adf6a653f0f6	Huihui-Qwen3.8-Flash-Next-abliterated-FP4-Local-Infernix-00002-of-00003.infernix	32000000000	828bc4407429397c05db044a6ca8115465e00e3b09392bd0a8e570f1bc672788	artifact
+qwen3.8-fn	abliterated	wallawalla47/Huihui-Qwen3.8-Flash-Next-abliterated-FP4-Local-Infernix	e655a782eeb61a3dea799d1e9270adf6a653f0f6	Huihui-Qwen3.8-Flash-Next-abliterated-FP4-Local-Infernix-00003-of-00003.infernix	13375558912	cc9b1f91fad40914a4d823a101bbd51071e8f24012f35a48d253b72a75ad316c67	artifact
+qwen3.8-fn	abliterated	eugene-kamenev/Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix-FastQ	3369c4725abb383a92cb9495882f442c8a27b20f	Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix.ngram	29127258112	7545c15eb5db85e8ec8cec79777fdf68083b5321ce2046dd4e149fd75c81b366	ngram

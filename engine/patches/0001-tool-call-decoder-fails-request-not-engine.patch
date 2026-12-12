@@ -1,0 +1,44 @@
+From 1eae1d7fdf74bc5e1ba0049dbe3156655c66f9ea Mon Sep 17 00:00:00 2001
+From: KI-Gilde <KI-Gilde@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 09:40:26 +0100
+Subject: [PATCH] fix(serve): a tool-call decoder inconsistency fails the
+ request, not the Engine
+
+"committed tool grammar and parameter decoder disagree" is a std::logic_error thrown from
+ToolCallOutputDecoder::finish while a request commits its terminal output. It reached the
+worker loop catch-all, which fails everything and stops the server (exit status 2). Seen in
+production with two concurrent agent requests with tools: the Engine went down for hours
+behind restart: "no".
+
+It is rethrown as runtime::RequestOutputError, the error Infernix already defines for a single
+request whose own output cannot continue: the worker fails the running requests via
+recover_locked and keeps serving.
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RUX7fd95i6vYaLNSQdUZMM
+---
+ src/models/qwen3_5/frontend/output_session.cpp | 12 ++++++++++--
+ 1 file changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/src/models/qwen3_5/frontend/output_session.cpp b/src/models/qwen3_5/frontend/output_session.cpp
+index 9f98e1c27..afdedcd55 100644
+--- a/src/models/qwen3_5/frontend/output_session.cpp
++++ b/src/models/qwen3_5/frontend/output_session.cpp
+@@ -973,8 +973,16 @@ PublishedOutput OutputSession::commit_preview() {
+             impl_->state.in_reasoning
+                 ? fi::GeneratedText{impl_->open_reasoning, impl_->open_reasoning_tool_calls}
+                 : fi::GeneratedText{};
+-        fi::ToolCallOutputDecoder::Terminal terminal =
+-            impl_->tool_call_output.finish(impl_->preview_finish_reason, open_reasoning);
++        // A decoder inconsistency (e.g. "committed tool grammar and parameter decoder disagree")
++        // belongs to this request's output alone. Raised as std::logic_error it reached the worker
++        // loop's catch-all and stopped the whole Engine (exit status 2); as RequestOutputError the
++        // Engine fails the running requests and keeps serving.
++        fi::ToolCallOutputDecoder::Terminal terminal;
++        try {
++            terminal = impl_->tool_call_output.finish(impl_->preview_finish_reason, open_reasoning);
++        } catch (const std::logic_error& error) {
++            throw runtime::RequestOutputError(std::string("tool-call output: ") + error.what());
++        }
+         impl_->tool_calls      = std::move(terminal.tool_calls);
+         impl_->tool_call_parse = terminal.diagnostics;
+         if (!terminal.content.empty()) {

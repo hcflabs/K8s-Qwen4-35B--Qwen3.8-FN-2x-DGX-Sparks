@@ -1,0 +1,40 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: package + push chart to OCI
+        run: |
+          set -euo pipefail
+          helm package chart --destination /tmp
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm push /tmp/infernix-qwen-sparks-*.tgz oci://ghcr.io/hcflabs/charts
+
+  image:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: build + push engine image
+        run: |
+          set -euo pipefail
+          source scripts/image.env
+          tag="$(scripts/image-tag.sh)"
+          git init -q /tmp/src && cd /tmp/src
+          git remote add origin "$ENGINE_REPO"
+          git fetch -q --depth 1 origin "$ENGINE_REF" && git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$ENGINE_REF"
+          for p in "$GITHUB_WORKSPACE"/engine/patches/*.patch; do git apply "$p"; done
+          cp "$GITHUB_WORKSPACE/engine/Dockerfile" /tmp/src/Dockerfile
+          docker build -t "ghcr.io/hcflabs/infernix-gb10:${tag}" -f /tmp/src/Dockerfile /tmp/src
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "ghcr.io/hcflabs/infernix-gb10:${tag}"

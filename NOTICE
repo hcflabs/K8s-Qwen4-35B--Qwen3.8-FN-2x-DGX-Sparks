@@ -1,0 +1,20 @@
+This repository's chart, scripts and build definition are licensed under the
+LICENSE in this repo (MIT).
+
+The Infernix engine (eugene-kamenev/Infernix-dgx-spark-gb10) is Apache-2.0. The
+three engine/patches/*.patch are KI-Gilde fork fixes (Apache-2.0 upstream).
+
+Model artifacts are downloaded separately by scripts/prepare-model.sh and carry
+their own licenses, verified against the HF API at task 3.1:
+
+- eugene-kamenev/Qwen4-35B-A3B-NVFP4-FastQ-RHT16-Infernix ......... apache-2.0
+- rororova/DGX-Spark-Qwen4-35B-A3B-Uncensored-Fastest ............ apache-2.0
+- eugene-kamenev/Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix-FastQ apache-2.0
+- wallawalla47/Huihui-Qwen3.8-Flash-Next-abliterated-FP4-Local-Infernix
+  ................................................ nvidia-open-model-agreement
+
+The base Qwen models carry the Qwen Community License and NVIDIA's FP4-Local
+conversions the NVIDIA Open Model Agreement; those terms flow through to the
+converted artifacts. Abliterated / uncensored conversions remove the base model's
+refusal behavior: the output is not filtered and the operator is responsible for
+how it is used. See CREDITS.md for sources and attributions.
