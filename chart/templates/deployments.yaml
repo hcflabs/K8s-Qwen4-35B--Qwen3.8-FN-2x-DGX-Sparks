@@ -1,0 +1,28 @@
+{{- range $inst := .Values.instances }}
+{{- $ctx := dict "root" $ "inst" $inst }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "infernix.instanceName" $ctx }}
+  labels:
+    {{- include "infernix.instanceLabels" $ctx | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "infernix.instanceSelectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "infernix.instanceLabels" $ctx | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "infernix.configToml" $ctx | sha256sum }}
+        {{- with $.Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- include "infernix.podSpec" $ctx | nindent 6 }}
+---
+{{- end }}

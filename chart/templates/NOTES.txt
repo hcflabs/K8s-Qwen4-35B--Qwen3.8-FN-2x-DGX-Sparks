@@ -1,0 +1,20 @@
+Infernix solo serving ({{ .Chart.Name }} {{ .Chart.Version }}).
+
+Instances:
+{{- range .Values.instances }}
+  - {{ .name }}: family={{ .family }} variant={{ .variant }} node={{ .nodeSelector }}
+{{- else }}
+  (none — set instances[] to render Deployments/Services)
+{{- end }}
+
+Before this serves:
+  * image.tag must be the published pin-hash tag (scripts/image-tag.sh).
+  * Each instance's weights.hostPath must hold the artifact + n-gram
+    (scripts/prepare-model.sh --family <f> --variant <v>).
+  * Each instance's memory.minAvailGiB / guardGiB must be derived from the
+    engine's --plan for its family/variant/plan. 0 disables the guard — unsafe
+    on a Spark (unified-memory exhaustion freezes the node).
+  * auth.existingSecret must reference the API-key Secret (single primary key).
+
+Cluster ingress (hostnames, Traefik, TLS) is owned by the consumer, not this
+chart; ingress.hosts is empty by default.

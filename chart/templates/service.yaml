@@ -1,0 +1,18 @@
+{{- range $inst := .Values.instances }}
+{{- $ctx := dict "root" $ "inst" $inst }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "infernix.instanceName" $ctx }}
+  labels:
+    {{- include "infernix.instanceLabels" $ctx | nindent 4 }}
+spec:
+  type: {{ $.Values.service.type }}
+  selector:
+    {{- include "infernix.instanceSelectorLabels" $ctx | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $.Values.service.port }}
+      targetPort: http
+---
+{{- end }}

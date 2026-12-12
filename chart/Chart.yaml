@@ -1,0 +1,20 @@
+apiVersion: v2
+name: infernix-qwen-sparks
+description: >-
+  Solo Infernix serving of Qwen4-35B-A3B and Qwen3.8-Flash-Next on DGX Sparks
+  (GB10). One chart, an instances list, one Deployment + Service per instance.
+  Cluster-agnostic; the consumer owns ingress, secrets and localization.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - infernix
+  - qwen
+  - dgx-spark
+  - gb10
+  - llm
+home: https://github.com/hcflabs/K8s-Qwen4-35B--Qwen3.8-FN-2x-DGX-Sparks
+sources:
+  - https://github.com/eugene-kamenev/Infernix-dgx-spark-gb10
+maintainers:
+  - name: hcflabs
